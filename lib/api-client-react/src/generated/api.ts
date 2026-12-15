@@ -477,6 +477,12 @@ export const getSubmitApplicationUrl = () => {
 export const submitApplication = async (studentApplicationInput: StudentApplicationInput, options?: Parameters<typeof customFetch>[1]): Promise<SubmissionResult> => {
     const formData = new FormData();
 formData.append(`jenjang`, studentApplicationInput.jenjang);
+if(studentApplicationInput.status_pendaftaran !== undefined && studentApplicationInput.status_pendaftaran !== null) {
+ formData.append(`status_pendaftaran`, studentApplicationInput.status_pendaftaran);
+ }
+if(studentApplicationInput.kelas_tujuan !== undefined && studentApplicationInput.kelas_tujuan !== null) {
+ formData.append(`kelas_tujuan`, studentApplicationInput.kelas_tujuan);
+ }
 formData.append(`nama_calon`, studentApplicationInput.nama_calon);
 formData.append(`nama_panggilan`, studentApplicationInput.nama_panggilan);
 formData.append(`jenis_kelamin`, studentApplicationInput.jenis_kelamin);
@@ -1460,6 +1466,12 @@ export const resubmitApplication = async (id: number,
     studentApplicationUpdateInput: StudentApplicationUpdateInput, options?: Parameters<typeof customFetch>[1]): Promise<SubmissionResult> => {
     const formData = new FormData();
 formData.append(`jenjang`, studentApplicationUpdateInput.jenjang);
+if(studentApplicationUpdateInput.status_pendaftaran !== undefined && studentApplicationUpdateInput.status_pendaftaran !== null) {
+ formData.append(`status_pendaftaran`, studentApplicationUpdateInput.status_pendaftaran);
+ }
+if(studentApplicationUpdateInput.kelas_tujuan !== undefined && studentApplicationUpdateInput.kelas_tujuan !== null) {
+ formData.append(`kelas_tujuan`, studentApplicationUpdateInput.kelas_tujuan);
+ }
 formData.append(`nama_calon`, studentApplicationUpdateInput.nama_calon);
 formData.append(`nama_panggilan`, studentApplicationUpdateInput.nama_panggilan);
 formData.append(`jenis_kelamin`, studentApplicationUpdateInput.jenis_kelamin);

@@ -22,6 +22,8 @@ jenjang yang menjadi tanggung jawab setiap akun.
 ### Formulir publik
 
 - Pendaftaran untuk jenjang Playgroup, Daycare, TK-A, TK-B, SD, dan SMP.
+- Pilihan pendaftaran siswa baru atau pindahan untuk SD/SMP; siswa pindahan
+  memilih kelas tujuan dan tidak menggunakan kuota siswa baru.
 - Formulir dibagi menjadi empat bagian:
   1. Data calon peserta didik
   2. Sekolah asal
@@ -130,6 +132,12 @@ File penting:
   environment runtime.
 
 Jangan menaruh nilai secret langsung di source code, dokumentasi, atau commit.
+
+Sebelum menjalankan aplikasi setelah perubahan schema, sinkronkan database:
+
+```bash
+pnpm --filter @workspace/db push
+```
 
 ### Menjalankan API
 

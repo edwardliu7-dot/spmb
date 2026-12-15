@@ -141,6 +141,7 @@ export const UpdateQuotaAdjustmentsResponse = zod.object({
  * Stores student registration data and the uploaded supporting documents.
  * @summary Submit a new SPMB application
  */
+export const submitApplicationBodyKelasTujuanRegExp = new RegExp('^[1-9]$');
 export const submitApplicationBodyNamaCalonMin = 2;
 export const submitApplicationBodyNamaCalonMax = 100;
 
@@ -234,6 +235,8 @@ export const submitApplicationBodyHubunganWaliMax = 100;
 
 export const SubmitApplicationBody = zod.object({
   "jenjang": zod.enum(['Playgroup', 'Daycare', 'TK-A', 'TK-B', 'SD', 'SMP']),
+  "status_pendaftaran": zod.enum(['Siswa Baru', 'Pindahan']).nullish().describe('Pindahan is available for SD and SMP and does not use the new-student quota.'),
+  "kelas_tujuan": zod.string().regex(submitApplicationBodyKelasTujuanRegExp).nullish().describe('Required for transfers: grades 1-6 for SD and 7-9 for SMP.'),
   "nama_calon": zod.string().min(submitApplicationBodyNamaCalonMin).max(submitApplicationBodyNamaCalonMax),
   "nama_panggilan": zod.string().min(1).max(submitApplicationBodyNamaPanggilanMax),
   "jenis_kelamin": zod.enum(['Laki-laki', 'Perempuan']),
@@ -376,6 +379,8 @@ export const ListApplicationsResponse = zod.object({
   "id": zod.number(),
   "nama_calon": zod.string(),
   "jenjang": zod.string(),
+  "status_pendaftaran": zod.enum(['Siswa Baru', 'Pindahan']).optional(),
+  "kelas_tujuan": zod.string().nullish(),
   "nama_sekolah_asal": zod.string().nullable(),
   "email": zod.string(),
   "status": zod.enum(['Baru', 'Perlu Perbaikan Data', 'Lolos Verifikasi Berkas', 'Observasi', 'Lolos Observasi', 'Diterima']),
@@ -392,6 +397,7 @@ export const GetApplicationParams = zod.object({
   "id": zod.coerce.number()
 })
 
+export const getApplicationResponseTwoKelasTujuanRegExp = new RegExp('^[1-9]$');
 export const getApplicationResponseTwoNamaCalonMin = 2;
 export const getApplicationResponseTwoNamaCalonMax = 100;
 
@@ -487,12 +493,16 @@ export const GetApplicationResponse = zod.object({
   "id": zod.number(),
   "nama_calon": zod.string(),
   "jenjang": zod.string(),
+  "status_pendaftaran": zod.enum(['Siswa Baru', 'Pindahan']).optional(),
+  "kelas_tujuan": zod.string().nullish(),
   "nama_sekolah_asal": zod.string().nullable(),
   "email": zod.string(),
   "status": zod.enum(['Baru', 'Perlu Perbaikan Data', 'Lolos Verifikasi Berkas', 'Observasi', 'Lolos Observasi', 'Diterima']),
   "created_at": zod.string()
 }).and(zod.object({
   "jenjang": zod.enum(['Playgroup', 'Daycare', 'TK-A', 'TK-B', 'SD', 'SMP']),
+  "status_pendaftaran": zod.enum(['Siswa Baru', 'Pindahan']).nullish().describe('Pindahan is available for SD and SMP and does not use the new-student quota.'),
+  "kelas_tujuan": zod.string().regex(getApplicationResponseTwoKelasTujuanRegExp).nullish().describe('Required for transfers: grades 1-6 for SD and 7-9 for SMP.'),
   "nama_calon": zod.string().min(getApplicationResponseTwoNamaCalonMin).max(getApplicationResponseTwoNamaCalonMax),
   "nama_panggilan": zod.string().min(1).max(getApplicationResponseTwoNamaPanggilanMax),
   "jenis_kelamin": zod.enum(['Laki-laki', 'Perempuan']),
@@ -632,6 +642,7 @@ export const GetSubmissionEditDataParams = zod.object({
   "id": zod.coerce.number()
 })
 
+export const getSubmissionEditDataResponseOneKelasTujuanRegExp = new RegExp('^[1-9]$');
 export const getSubmissionEditDataResponseOneNamaCalonMin = 2;
 export const getSubmissionEditDataResponseOneNamaCalonMax = 100;
 
@@ -725,6 +736,8 @@ export const getSubmissionEditDataResponseOneHubunganWaliMax = 100;
 
 export const GetSubmissionEditDataResponse = zod.object({
   "jenjang": zod.enum(['Playgroup', 'Daycare', 'TK-A', 'TK-B', 'SD', 'SMP']),
+  "status_pendaftaran": zod.enum(['Siswa Baru', 'Pindahan']).nullish().describe('Pindahan is available for SD and SMP and does not use the new-student quota.'),
+  "kelas_tujuan": zod.string().regex(getSubmissionEditDataResponseOneKelasTujuanRegExp).nullish().describe('Required for transfers: grades 1-6 for SD and 7-9 for SMP.'),
   "nama_calon": zod.string().min(getSubmissionEditDataResponseOneNamaCalonMin).max(getSubmissionEditDataResponseOneNamaCalonMax),
   "nama_panggilan": zod.string().min(1).max(getSubmissionEditDataResponseOneNamaPanggilanMax),
   "jenis_kelamin": zod.enum(['Laki-laki', 'Perempuan']),
@@ -792,6 +805,7 @@ export const ResubmitApplicationParams = zod.object({
   "id": zod.coerce.number()
 })
 
+export const resubmitApplicationBodyOneKelasTujuanRegExp = new RegExp('^[1-9]$');
 export const resubmitApplicationBodyOneNamaCalonMin = 2;
 export const resubmitApplicationBodyOneNamaCalonMax = 100;
 
@@ -885,6 +899,8 @@ export const resubmitApplicationBodyOneHubunganWaliMax = 100;
 
 export const ResubmitApplicationBody = zod.object({
   "jenjang": zod.enum(['Playgroup', 'Daycare', 'TK-A', 'TK-B', 'SD', 'SMP']),
+  "status_pendaftaran": zod.enum(['Siswa Baru', 'Pindahan']).nullish().describe('Pindahan is available for SD and SMP and does not use the new-student quota.'),
+  "kelas_tujuan": zod.string().regex(resubmitApplicationBodyOneKelasTujuanRegExp).nullish().describe('Required for transfers: grades 1-6 for SD and 7-9 for SMP.'),
   "nama_calon": zod.string().min(resubmitApplicationBodyOneNamaCalonMin).max(resubmitApplicationBodyOneNamaCalonMax),
   "nama_panggilan": zod.string().min(1).max(resubmitApplicationBodyOneNamaPanggilanMax),
   "jenis_kelamin": zod.enum(['Laki-laki', 'Perempuan']),
@@ -1048,6 +1064,7 @@ export const ListAdminMasterDataQueryParams = zod.object({
   "to": zod.date().optional()
 })
 
+export const listAdminMasterDataResponseItemsItemTwoKelasTujuanRegExp = new RegExp('^[1-9]$');
 export const listAdminMasterDataResponseItemsItemTwoNamaCalonMin = 2;
 export const listAdminMasterDataResponseItemsItemTwoNamaCalonMax = 100;
 
@@ -1144,12 +1161,16 @@ export const ListAdminMasterDataResponse = zod.object({
   "id": zod.number(),
   "nama_calon": zod.string(),
   "jenjang": zod.string(),
+  "status_pendaftaran": zod.enum(['Siswa Baru', 'Pindahan']).optional(),
+  "kelas_tujuan": zod.string().nullish(),
   "nama_sekolah_asal": zod.string().nullable(),
   "email": zod.string(),
   "status": zod.enum(['Baru', 'Perlu Perbaikan Data', 'Lolos Verifikasi Berkas', 'Observasi', 'Lolos Observasi', 'Diterima']),
   "created_at": zod.string()
 }).and(zod.object({
   "jenjang": zod.enum(['Playgroup', 'Daycare', 'TK-A', 'TK-B', 'SD', 'SMP']),
+  "status_pendaftaran": zod.enum(['Siswa Baru', 'Pindahan']).nullish().describe('Pindahan is available for SD and SMP and does not use the new-student quota.'),
+  "kelas_tujuan": zod.string().regex(listAdminMasterDataResponseItemsItemTwoKelasTujuanRegExp).nullish().describe('Required for transfers: grades 1-6 for SD and 7-9 for SMP.'),
   "nama_calon": zod.string().min(listAdminMasterDataResponseItemsItemTwoNamaCalonMin).max(listAdminMasterDataResponseItemsItemTwoNamaCalonMax),
   "nama_panggilan": zod.string().min(1).max(listAdminMasterDataResponseItemsItemTwoNamaPanggilanMax),
   "jenis_kelamin": zod.enum(['Laki-laki', 'Perempuan']),

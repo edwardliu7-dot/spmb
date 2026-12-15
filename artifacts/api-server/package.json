@@ -8,7 +8,7 @@
     "build": "node ./build.mjs",
     "start": "node --enable-source-maps ./dist/index.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "node --test --experimental-strip-types src/lib/age-rules.test.ts"
+    "test": "node --test --experimental-strip-types src/lib/age-rules.test.ts src/lib/registration-type.test.ts"
   },
   "dependencies": {
     "@types/multer": "^2.2.0",

@@ -11,6 +11,8 @@ const bytea = customType<{ data: Buffer; driverData: Buffer }>({
 export const pendaftarTable = pgTable("pendaftar", {
   id: serial("id").primaryKey(),
   jenjang: text("jenjang").notNull(),
+  status_pendaftaran: text("status_pendaftaran").notNull().default("Siswa Baru"),
+  kelas_tujuan: text("kelas_tujuan"),
   nama_calon: text("nama_calon").notNull(),
   nama_panggilan: text("nama_panggilan").notNull(),
   jenis_kelamin: text("jenis_kelamin").notNull(),

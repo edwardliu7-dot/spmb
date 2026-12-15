@@ -122,6 +122,8 @@ const studentFields = [
     ['Playgroup', 'Daycare', 'TK-A', 'TK-B', 'SD', 'SMP'],
     'Usia minimum pada 31 Juli 2027: PG 3 tahun, TK-A 4 tahun, TK-B 5 tahun, SD 6 tahun; Daycare dan SMP tanpa batas minimum',
   ),
+  inputField('status_pendaftaran', 'Jenis pendaftaran', 'select', ['Siswa Baru', 'Pindahan'], '', true),
+  inputField('kelas_tujuan', 'Pindah ke kelas', 'select', ['1', '2', '3', '4', '5', '6', '7', '8', '9'], '', true),
   '<div class="form-board-selected-quota-notice form-board-field-span" id="selected-quota-notice">Pilih jenjang untuk melihat ketersediaan kursi.</div>',
   inputField('nama_calon', 'Nama lengkap calon peserta didik'),
   inputField('nama_panggilan', 'Nama panggilan'),
@@ -259,7 +261,7 @@ root.innerHTML = `
 
        <section class="form-board-quota-overview" aria-labelledby="quota-overview-title">
          <div class="form-board-quota-heading">
-         <div><div class="form-board-panel-kicker">${icon('clipboard')}Ketersediaan kursi</div><h2 id="quota-overview-title">Kuota pendaftaran <em>2027 / 2028.</em></h2><p>Pilih jenjang yang masih memiliki kuota. Kuota SD dibagi untuk putra dan putri.</p></div>
+         <div><div class="form-board-panel-kicker">${icon('clipboard')}Ketersediaan kursi</div><h2 id="quota-overview-title">Kuota pendaftaran <em>2027 / 2028.</em></h2><p>Kuota siswa baru SD dibagi untuk putra dan putri. Pendaftaran pindahan SD/SMP tidak dibatasi kuota siswa baru.</p></div>
            <span class="form-board-quota-updated" id="quota-updated">Memuat kuota</span>
          </div>
          <div class="form-board-quota-grid" id="quota-grid"><div class="form-board-quota-loading">Memuat ketersediaan kursi…</div></div>
@@ -839,6 +841,44 @@ function updateSchoolFieldsRequirement(): void {
   });
 }
 
+function updateRegistrationFieldsRequirement(): void {
+  const jenjang = (getFieldControl('jenjang') as HTMLSelectElement | null)?.value || '';
+  const registrationType = getFieldControl('status_pendaftaran') as HTMLSelectElement | null;
+  const registrationTypeWrapper = registrationType?.closest<HTMLElement>('[data-field]');
+  const classControl = getFieldControl('kelas_tujuan') as HTMLSelectElement | null;
+  const classWrapper = classControl?.closest<HTMLElement>('[data-field]');
+  const supportsTransfer = jenjang === 'SD' || jenjang === 'SMP';
+
+  if (registrationType && registrationTypeWrapper) {
+    registrationType.disabled = !supportsTransfer;
+    registrationType.required = supportsTransfer;
+    registrationTypeWrapper.hidden = !supportsTransfer;
+    const requirement = registrationTypeWrapper.querySelector<HTMLElement>('.form-board-field-requirement');
+    if (requirement) requirement.innerHTML = supportsTransfer ? requiredMark : '<span class="form-board-optional">opsional</span>';
+    if (supportsTransfer && !registrationType.value) registrationType.value = 'Siswa Baru';
+    if (!supportsTransfer) registrationType.value = '';
+  }
+
+  const isTransfer = supportsTransfer && registrationType?.value === 'Pindahan';
+  if (classControl && classWrapper) {
+    classControl.disabled = !isTransfer;
+    classControl.required = isTransfer;
+    classWrapper.hidden = !isTransfer;
+    const requirement = classWrapper.querySelector<HTMLElement>('.form-board-field-requirement');
+    if (requirement) requirement.innerHTML = isTransfer ? requiredMark : '<span class="form-board-optional">opsional</span>';
+    Array.from(classControl.options).forEach((option) => {
+      if (!option.value) return;
+      const grade = Number(option.value);
+      option.disabled = jenjang === 'SD' ? grade > 6 : jenjang === 'SMP' ? grade < 7 : true;
+    });
+    const selectedGrade = Number(classControl.value);
+    if (isTransfer && ((jenjang === 'SD' && selectedGrade > 6) || (jenjang === 'SMP' && selectedGrade < 7))) {
+      classControl.value = '';
+    }
+    if (!isTransfer) classControl.value = '';
+  }
+}
+
 function applyPublicTheme(jenjang: string): void {
   const shell = document.querySelector<HTMLElement>('.form-board-shell');
   if (!shell) return;
@@ -1168,6 +1208,7 @@ async function loadCorrectionData(id: number): Promise<void> {
   activeSectionIndex = 0;
   applyPublicTheme((getFieldControl('jenjang') as HTMLSelectElement | null)?.value || '');
   updateSchoolFieldsRequirement();
+  updateRegistrationFieldsRequirement();
   updateProgress();
   submitButton.querySelector('.submit-label')!.textContent = 'Kirim perbaikan data';
   showNotice('Data pengajuan dimuat. Perbaiki bagian yang diminta panitia.');
@@ -1244,11 +1285,13 @@ function renderQuotaOverview(summary: RegistrationQuotaResponse): void {
 function updateSelectedQuotaState(summary?: RegistrationQuotaResponse): void {
   const levelControl = getFieldControl('jenjang') as HTMLSelectElement | null;
   const genderControl = getFieldControl('jenis_kelamin') as HTMLSelectElement | null;
+  const registrationType = (getFieldControl('status_pendaftaran') as HTMLSelectElement | null)?.value;
   const selectedLevel = levelControl?.value || '';
   const selectedGender = genderControl?.value || '';
   const level = summary?.levels.find((item) => item.jenjang === selectedLevel);
   const selectedGenderQuota = level?.gender?.find((item) => item.jenisKelamin === selectedGender);
-  const isFull = Boolean(level?.isFull || selectedGenderQuota?.isFull);
+  const isTransfer = registrationType === 'Pindahan' && ['SD', 'SMP'].includes(selectedLevel);
+  const isFull = !isTransfer && Boolean(level?.isFull || selectedGenderQuota?.isFull);
   if (genderControl) {
     Array.from(genderControl.options).forEach((option) => {
       const genderQuota = level?.gender?.find((item) => item.jenisKelamin === option.value);
@@ -1259,7 +1302,9 @@ function updateSelectedQuotaState(summary?: RegistrationQuotaResponse): void {
     });
   }
   const isWaitingListAccess = Boolean(waitingListAccessToken);
-  const message = isWaitingListAccess
+  const message = isTransfer
+    ? 'Pendaftaran pindahan SD/SMP tidak menggunakan kuota siswa baru.'
+    : isWaitingListAccess
     ? waitingListAccessSource === 'ai'
       ? 'AI menemukan kecocokan dengan booking waiting list. Verifikasi berhasil, silakan lanjutkan pengisian formulir.'
       : 'Booking waiting list cocok dengan nama ini. Verifikasi berhasil, silakan lanjutkan pengisian formulir.'
@@ -1289,6 +1334,8 @@ let waitingListCheckTimer: number | undefined;
 function isSelectedQuotaFull(): boolean {
   const levelControl = getFieldControl('jenjang') as HTMLSelectElement | null;
   const genderControl = getFieldControl('jenis_kelamin') as HTMLSelectElement | null;
+  const registrationType = (getFieldControl('status_pendaftaran') as HTMLSelectElement | null)?.value;
+  if (registrationType === 'Pindahan' && ['SD', 'SMP'].includes(levelControl?.value || '')) return false;
   const level = registrationQuotaSummary?.levels.find((item) => item.jenjang === levelControl?.value);
   const gender = level?.gender?.find((item) => item.jenisKelamin === genderControl?.value);
   return Boolean(level?.isFull || gender?.isFull);
@@ -1378,7 +1425,17 @@ form.querySelectorAll<HTMLElement>('input, select, textarea').forEach((control) 
 getFieldControl('jenjang')?.addEventListener('change', () => {
   applyPublicTheme((getFieldControl('jenjang') as HTMLSelectElement).value);
   updateSchoolFieldsRequirement();
+  updateRegistrationFieldsRequirement();
   if (registrationQuotaSummary) updateSelectedQuotaState(registrationQuotaSummary);
+  saveDraft();
+});
+
+getFieldControl('status_pendaftaran')?.addEventListener('change', () => {
+  updateRegistrationFieldsRequirement();
+  waitingListAccessToken = null;
+  waitingListAccessSource = null;
+  if (registrationQuotaSummary) updateSelectedQuotaState(registrationQuotaSummary);
+  scheduleWaitingListCheck();
   saveDraft();
 });
 
@@ -1432,6 +1489,7 @@ successStatusButton.addEventListener('click', () => {
 restoreDraft();
 applyPublicTheme((getFieldControl('jenjang') as HTMLSelectElement | null)?.value || '');
 updateSchoolFieldsRequirement();
+updateRegistrationFieldsRequirement();
 
 document.querySelectorAll<HTMLInputElement>('input[type="file"]').forEach((input) => {
   input.addEventListener('change', () => {

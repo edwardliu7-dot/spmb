@@ -6,11 +6,14 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { ApplicationListItemStatus } from './applicationListItemStatus';
+import type { ApplicationListItemStatusPendaftaran } from './applicationListItemStatusPendaftaran';
 
 export interface ApplicationListItem {
   id: number;
   nama_calon: string;
   jenjang: string;
+  status_pendaftaran?: ApplicationListItemStatusPendaftaran;
+  kelas_tujuan?: string | null;
   nama_sekolah_asal: string | null;
   email: string;
   status: ApplicationListItemStatus;

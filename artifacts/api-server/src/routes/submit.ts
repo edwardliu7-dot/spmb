@@ -14,6 +14,7 @@ import {
 } from "../lib/submission-monitor";
 import { getMinimumAgeError } from "../lib/age-rules";
 import { findWaitingListReservation } from "../lib/waiting-list";
+import { isTransferRegistration, isValidTransferClass } from "../lib/registration-type";
 
 const router = Router();
 
@@ -113,6 +114,8 @@ const upload = multer({
 
 const textFields = [
   "jenjang",
+  "status_pendaftaran",
+  "kelas_tujuan",
   "nama_calon",
   "nama_panggilan",
   "jenis_kelamin",
@@ -163,6 +166,8 @@ const optionalTextFields = new Set<TextField>([
   "nama_wali",
   "hubungan_wali",
   "waiting_list_token",
+  "status_pendaftaran",
+  "kelas_tujuan",
 ]);
 const requiredTextFields = textFields.filter((field) => !optionalTextFields.has(field));
 const schoolTextFields = new Set<TextField>([
@@ -388,9 +393,15 @@ router.post(["/submit", "/submissions/:id/resubmit"], enforceSubmitRateLimit, ha
   const email = getValue(request, "email");
   const jenjang = getValue(request, "jenjang");
   const schoolDataRequired = !earlyEducationLevels.has(jenjang);
-  const invalidFields = requiredTextFields
+  const requestedRegistrationType = getValue(request, "status_pendaftaran") || "Siswa Baru";
+  const isTransfer = isTransferRegistration(requestedRegistrationType, jenjang);
+  const invalidFields = [
+    ...requiredTextFields
     .filter((field) => !schoolTextFields.has(field) || schoolDataRequired)
-    .filter((field) => !getValue(request, field));
+    .filter((field) => !getValue(request, field)),
+    ...(["SD", "SMP"].includes(jenjang) && !getValue(request, "status_pendaftaran") ? ["status_pendaftaran"] : []),
+    ...(isTransfer && !getValue(request, "kelas_tujuan") ? ["kelas_tujuan"] : []),
+  ];
   const jenisKelamin = getValue(request, "jenis_kelamin");
   const validLevels = allJenjang;
   const validGenders = ["Laki-laki", "Perempuan"];
@@ -459,6 +470,16 @@ router.post(["/submit", "/submissions/:id/resubmit"], enforceSubmitRateLimit, ha
   for (const [field, allowedValues] of Object.entries(validFieldValues)) {
     const value = getValue(request, field as TextField);
     if (value && !allowedValues?.includes(value)) invalidFormats.push(field);
+  }
+  if (
+    (getValue(request, "status_pendaftaran") && !["Siswa Baru", "Pindahan"].includes(getValue(request, "status_pendaftaran")))
+    || (requestedRegistrationType === "Pindahan" && !isTransfer)
+  ) {
+    invalidFormats.push("status_pendaftaran");
+  }
+  const requestedClass = getValue(request, "kelas_tujuan");
+  if (requestedClass && (!isTransfer || !isValidTransferClass(jenjang, requestedClass))) {
+    invalidFormats.push("kelas_tujuan");
   }
   const birthDate = getValue(request, "tanggal_lahir");
   let ageRequirementError: string | null = null;
@@ -545,6 +566,8 @@ router.post(["/submit", "/submissions/:id/resubmit"], enforceSubmitRateLimit, ha
     });
     const values = {
       jenjang,
+      status_pendaftaran: isTransfer ? "Pindahan" : "Siswa Baru",
+      kelas_tujuan: isTransfer ? requestedClass : null,
       nama_calon: getValue(request, "nama_calon"),
       nama_panggilan: getValue(request, "nama_panggilan"),
       jenis_kelamin: jenisKelamin,

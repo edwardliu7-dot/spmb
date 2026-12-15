@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 import { db, pendaftarTable, registrationQuotaAdjustmentTable, waitingListTable } from "@workspace/db";
 
 export const registrationQuotaDefinitions = [
@@ -161,6 +161,7 @@ export async function getRegistrationQuotaSummary() {
         count: sql<number>`count(*)`,
       })
       .from(pendaftarTable)
+      .where(ne(pendaftarTable.status_pendaftaran, "Pindahan"))
       .groupBy(pendaftarTable.jenjang, pendaftarTable.jenis_kelamin),
     listRegistrationQuotaAdjustments(),
     listActiveWaitingCounts(),

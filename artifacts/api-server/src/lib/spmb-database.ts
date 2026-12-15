@@ -6,6 +6,7 @@ import {
   eq,
   ilike,
   inArray,
+  ne,
   or,
   sql,
 } from "drizzle-orm";
@@ -26,6 +27,7 @@ import type { ApplicationFileInput } from "./application-files";
 import { logger } from "./logger";
 import { resolveStoredUpload, uploadsDirectory } from "./upload-storage";
 import { adjustmentScope, getQuotaDefinition, RegistrationQuotaFullError } from "./registration-quota";
+import { isTransferRegistration } from "./registration-type";
 import { verifyWaitingListAccessToken } from "./waiting-list";
 
 export { uploadsDirectory } from "./upload-storage";
@@ -89,12 +91,17 @@ export async function insertPendaftar(
     : false;
   const created = await db.transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(2027202701)`);
-    const quotaDefinition = getQuotaDefinition(values.jenjang);
+    const quotaDefinition = isTransferRegistration(values.status_pendaftaran, values.jenjang)
+      ? undefined
+      : getQuotaDefinition(values.jenjang);
     if (quotaDefinition?.quota !== null && quotaDefinition?.quota !== undefined) {
       const [levelCount] = await tx
         .select({ count: sql<number>`count(*)` })
         .from(pendaftarTable)
-        .where(eq(pendaftarTable.jenjang, values.jenjang));
+        .where(and(
+          eq(pendaftarTable.jenjang, values.jenjang),
+          ne(pendaftarTable.status_pendaftaran, "Pindahan"),
+        ));
       const [manualLevel] = tables.has("registration_quota_adjustment")
         ? await tx
             .select({ filled: registrationQuotaAdjustmentTable.filled })
@@ -124,6 +131,7 @@ export async function insertPendaftar(
             .where(and(
               eq(pendaftarTable.jenjang, values.jenjang),
               eq(pendaftarTable.jenis_kelamin, values.jenis_kelamin),
+              ne(pendaftarTable.status_pendaftaran, "Pindahan"),
             ));
           const [manualGender] = tables.has("registration_quota_adjustment")
             ? await tx
@@ -231,13 +239,16 @@ export async function updatePendaftar(
 
   const updated = await db.transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(2027202701)`);
-    const quotaDefinition = getQuotaDefinition(values.jenjang);
+    const quotaDefinition = isTransferRegistration(values.status_pendaftaran, values.jenjang)
+      ? undefined
+      : getQuotaDefinition(values.jenjang);
     if (quotaDefinition?.quota !== null && quotaDefinition?.quota !== undefined) {
       const [levelCount] = await tx
         .select({ count: sql<number>`count(*)` })
         .from(pendaftarTable)
         .where(and(
           eq(pendaftarTable.jenjang, values.jenjang),
+          ne(pendaftarTable.status_pendaftaran, "Pindahan"),
           sql`${pendaftarTable.id} <> ${id}`,
         ));
       const [manualLevel] = tables.has("registration_quota_adjustment")
@@ -258,6 +269,7 @@ export async function updatePendaftar(
             .where(and(
               eq(pendaftarTable.jenjang, values.jenjang),
               eq(pendaftarTable.jenis_kelamin, values.jenis_kelamin),
+              ne(pendaftarTable.status_pendaftaran, "Pindahan"),
               sql`${pendaftarTable.id} <> ${id}`,
             ));
           const [manualGender] = tables.has("registration_quota_adjustment")
@@ -404,6 +416,8 @@ async function queryApplicationList(
       id: pendaftarTable.id,
       nama_calon: pendaftarTable.nama_calon,
       jenjang: pendaftarTable.jenjang,
+      status_pendaftaran: pendaftarTable.status_pendaftaran,
+      kelas_tujuan: pendaftarTable.kelas_tujuan,
       nama_sekolah_asal: pendaftarTable.nama_sekolah_asal,
       email: pendaftarTable.email,
       status: pendaftarTable.status,

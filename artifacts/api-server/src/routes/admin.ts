@@ -304,11 +304,13 @@ function applicationNumber(id: number): string {
 
 function rowsForMasterData(items: Awaited<ReturnType<typeof listMasterPendaftar>>): string[][] {
   return [
-    ["Nomor pengajuan", "Nama calon peserta didik", "Jenjang", "NIK anak", "NISN", "Jenis kelamin", "Tempat lahir", "Tanggal lahir", "Alamat domisili", "Nama orang tua/wali", "Nomor WhatsApp orang tua", "Email", "Asal sekolah", "Status pengajuan", "Tanggal pengajuan", "Kelengkapan berkas"],
+    ["Nomor pengajuan", "Nama calon peserta didik", "Jenjang", "Jenis pendaftaran", "Kelas tujuan", "NIK anak", "NISN", "Jenis kelamin", "Tempat lahir", "Tanggal lahir", "Alamat domisili", "Nama orang tua/wali", "Nomor WhatsApp orang tua", "Email", "Asal sekolah", "Status pengajuan", "Tanggal pengajuan", "Kelengkapan berkas"],
     ...items.map((item) => [
       applicationNumber(item.id),
       item.nama_calon,
       item.jenjang,
+      item.status_pendaftaran,
+      item.kelas_tujuan || "",
       item.nik_anak,
       item.nisn || "",
       item.jenis_kelamin,

@@ -71,6 +71,17 @@ export const StudentApplicationInputJenjang = {
   SMP: 'SMP',
 } as const;
 
+/**
+ * Pindahan is available for SD and SMP and does not use the new-student quota.
+ */
+export type StudentApplicationInputStatusPendaftaran = typeof StudentApplicationInputStatusPendaftaran[keyof typeof StudentApplicationInputStatusPendaftaran] | null;
+
+
+export const StudentApplicationInputStatusPendaftaran = {
+  Siswa_Baru: 'Siswa Baru',
+  Pindahan: 'Pindahan',
+} as const;
+
 export type StudentApplicationInputJenisKelamin = typeof StudentApplicationInputJenisKelamin[keyof typeof StudentApplicationInputJenisKelamin];
 
 
@@ -81,6 +92,13 @@ export const StudentApplicationInputJenisKelamin = {
 
 export interface StudentApplicationInput {
   jenjang: StudentApplicationInputJenjang;
+  /** Pindahan is available for SD and SMP and does not use the new-student quota. */
+  status_pendaftaran?: StudentApplicationInputStatusPendaftaran;
+  /**
+     * Required for transfers: grades 1-6 for SD and 7-9 for SMP.
+     * @pattern ^[1-9]$
+     */
+  kelas_tujuan?: string | null;
   /**
      * @minLength 2
      * @maxLength 100
@@ -413,6 +431,14 @@ export type SubmissionEditData = StudentApplicationInput & {
   files: ApplicationFile[];
 };
 
+export type ApplicationListItemStatusPendaftaran = typeof ApplicationListItemStatusPendaftaran[keyof typeof ApplicationListItemStatusPendaftaran];
+
+
+export const ApplicationListItemStatusPendaftaran = {
+  Siswa_Baru: 'Siswa Baru',
+  Pindahan: 'Pindahan',
+} as const;
+
 export type ApplicationListItemStatus = typeof ApplicationListItemStatus[keyof typeof ApplicationListItemStatus];
 
 
@@ -429,6 +455,8 @@ export interface ApplicationListItem {
   id: number;
   nama_calon: string;
   jenjang: string;
+  status_pendaftaran?: ApplicationListItemStatusPendaftaran;
+  kelas_tujuan?: string | null;
   nama_sekolah_asal: string | null;
   email: string;
   status: ApplicationListItemStatus;

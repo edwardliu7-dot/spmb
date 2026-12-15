@@ -7,9 +7,17 @@
  */
 import type { StudentApplicationInputJenisKelamin } from './studentApplicationInputJenisKelamin';
 import type { StudentApplicationInputJenjang } from './studentApplicationInputJenjang';
+import type { StudentApplicationInputStatusPendaftaran } from './studentApplicationInputStatusPendaftaran';
 
 export interface StudentApplicationInput {
   jenjang: StudentApplicationInputJenjang;
+  /** Pindahan is available for SD and SMP and does not use the new-student quota. */
+  status_pendaftaran?: StudentApplicationInputStatusPendaftaran;
+  /**
+     * Required for transfers: grades 1-6 for SD and 7-9 for SMP.
+     * @pattern ^[1-9]$
+     */
+  kelas_tujuan?: string | null;
   /**
      * @minLength 2
      * @maxLength 100
