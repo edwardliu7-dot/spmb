@@ -1746,6 +1746,14 @@ void getRegistrationQuotas()
   .catch(() => {
     quotaUpdated.textContent = 'Kuota belum tersedia';
     quotaGrid.innerHTML = '<div class="form-board-quota-loading is-error">Informasi kuota belum dapat dimuat. Silakan coba lagi nanti.</div>';
+    const level = (getFieldControl('jenjang') as HTMLSelectElement | null)?.value;
+    const notice = document.getElementById('selected-quota-notice');
+    if (notice) {
+      notice.textContent = ['SD', 'SMP'].includes(level || '')
+        ? 'Status kuota belum dapat diperiksa. Coba muat ulang halaman atau hubungi panitia.'
+        : 'Pilih jenjang untuk melihat ketersediaan kursi.';
+      notice.className = 'form-board-selected-quota-notice is-full';
+    }
   });
 
 healthCheck()

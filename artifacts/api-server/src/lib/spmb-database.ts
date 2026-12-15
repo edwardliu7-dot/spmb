@@ -32,6 +32,15 @@ import { verifyWaitingListAccessToken } from "./waiting-list";
 
 export { uploadsDirectory } from "./upload-storage";
 
+class RegistrationSchemaOutOfDateError extends Error {
+  readonly code = "42703";
+
+  constructor() {
+    super("Database pendaftaran belum memiliki kolom untuk data siswa pindahan.");
+    this.name = "RegistrationSchemaOutOfDateError";
+  }
+}
+
 const storedDocumentFields = [
   "foto_3x4_path",
   "akte_lahir_path",
@@ -79,6 +88,10 @@ export async function insertPendaftar(
   waitingListAccessToken?: string,
 ) {
   const { pendaftarColumns, tables } = await getSchemaMetadata();
+  const isTransfer = isTransferRegistration(values.status_pendaftaran, values.jenjang);
+  if (isTransfer && (!pendaftarColumns.has("status_pendaftaran") || !pendaftarColumns.has("kelas_tujuan"))) {
+    throw new RegistrationSchemaOutOfDateError();
+  }
   const compatibleValues = Object.fromEntries(
     Object.entries(values).filter(([key]) => pendaftarColumns.has(key)),
   ) as InsertPendaftar;
@@ -98,10 +111,10 @@ export async function insertPendaftar(
       const [levelCount] = await tx
         .select({ count: sql<number>`count(*)` })
         .from(pendaftarTable)
-        .where(and(
+        .where(pendaftarColumns.has("status_pendaftaran") ? and(
           eq(pendaftarTable.jenjang, values.jenjang),
           ne(pendaftarTable.status_pendaftaran, "Pindahan"),
-        ));
+        ) : eq(pendaftarTable.jenjang, values.jenjang));
       const [manualLevel] = tables.has("registration_quota_adjustment")
         ? await tx
             .select({ filled: registrationQuotaAdjustmentTable.filled })
@@ -128,10 +141,13 @@ export async function insertPendaftar(
           const [genderCount] = await tx
             .select({ count: sql<number>`count(*)` })
             .from(pendaftarTable)
-            .where(and(
+            .where(pendaftarColumns.has("status_pendaftaran") ? and(
               eq(pendaftarTable.jenjang, values.jenjang),
               eq(pendaftarTable.jenis_kelamin, values.jenis_kelamin),
               ne(pendaftarTable.status_pendaftaran, "Pindahan"),
+            ) : and(
+              eq(pendaftarTable.jenjang, values.jenjang),
+              eq(pendaftarTable.jenis_kelamin, values.jenis_kelamin),
             ));
           const [manualGender] = tables.has("registration_quota_adjustment")
             ? await tx
@@ -228,6 +244,10 @@ export async function updatePendaftar(
   const current = await getPendaftar(id);
   if (!current) return null;
   const { pendaftarColumns, tables } = await getSchemaMetadata();
+  const isTransfer = isTransferRegistration(values.status_pendaftaran, values.jenjang);
+  if (isTransfer && (!pendaftarColumns.has("status_pendaftaran") || !pendaftarColumns.has("kelas_tujuan"))) {
+    throw new RegistrationSchemaOutOfDateError();
+  }
   const compatibleValues = Object.fromEntries(
     Object.entries(values).filter(([key]) => pendaftarColumns.has(key)),
   ) as InsertPendaftar;
@@ -246,9 +266,12 @@ export async function updatePendaftar(
       const [levelCount] = await tx
         .select({ count: sql<number>`count(*)` })
         .from(pendaftarTable)
-        .where(and(
+        .where(pendaftarColumns.has("status_pendaftaran") ? and(
           eq(pendaftarTable.jenjang, values.jenjang),
           ne(pendaftarTable.status_pendaftaran, "Pindahan"),
+          sql`${pendaftarTable.id} <> ${id}`,
+        ) : and(
+          eq(pendaftarTable.jenjang, values.jenjang),
           sql`${pendaftarTable.id} <> ${id}`,
         ));
       const [manualLevel] = tables.has("registration_quota_adjustment")
@@ -266,10 +289,14 @@ export async function updatePendaftar(
           const [genderCount] = await tx
             .select({ count: sql<number>`count(*)` })
             .from(pendaftarTable)
-            .where(and(
+            .where(pendaftarColumns.has("status_pendaftaran") ? and(
               eq(pendaftarTable.jenjang, values.jenjang),
               eq(pendaftarTable.jenis_kelamin, values.jenis_kelamin),
               ne(pendaftarTable.status_pendaftaran, "Pindahan"),
+              sql`${pendaftarTable.id} <> ${id}`,
+            ) : and(
+              eq(pendaftarTable.jenjang, values.jenjang),
+              eq(pendaftarTable.jenis_kelamin, values.jenis_kelamin),
               sql`${pendaftarTable.id} <> ${id}`,
             ));
           const [manualGender] = tables.has("registration_quota_adjustment")

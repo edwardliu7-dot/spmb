@@ -55,6 +55,12 @@ export function adjustmentScope(jenjang: string, jenisKelamin: string | null): s
   return jenisKelamin ? `${jenjang}:${jenisKelamin}` : jenjang;
 }
 
+function isMissingTransferColumn(error: unknown): boolean {
+  const current = error as { code?: unknown; cause?: unknown } | null;
+  const cause = current?.cause as { code?: unknown } | null;
+  return String(current?.code || cause?.code || "") === "42703";
+}
+
 function configuredAdjustmentScopes(): RegistrationQuotaAdjustment[] {
   const scopes: RegistrationQuotaAdjustment[] = [];
   for (const definition of registrationQuotaDefinitions) {
@@ -154,15 +160,23 @@ export async function saveRegistrationQuotaAdjustments(
 
 export async function getRegistrationQuotaSummary() {
   const [rows, manualAdjustments, waitingCounts] = await Promise.all([
-    db
-      .select({
-        jenjang: pendaftarTable.jenjang,
-        jenisKelamin: pendaftarTable.jenis_kelamin,
-        count: sql<number>`count(*)`,
-      })
-      .from(pendaftarTable)
-      .where(ne(pendaftarTable.status_pendaftaran, "Pindahan"))
-      .groupBy(pendaftarTable.jenjang, pendaftarTable.jenis_kelamin),
+    (async () => {
+      const queryRows = () => db
+        .select({
+          jenjang: pendaftarTable.jenjang,
+          jenisKelamin: pendaftarTable.jenis_kelamin,
+          count: sql<number>`count(*)`,
+        })
+        .from(pendaftarTable);
+      try {
+        return await queryRows()
+          .where(ne(pendaftarTable.status_pendaftaran, "Pindahan"))
+          .groupBy(pendaftarTable.jenjang, pendaftarTable.jenis_kelamin);
+      } catch (error) {
+        if (!isMissingTransferColumn(error)) throw error;
+        return queryRows().groupBy(pendaftarTable.jenjang, pendaftarTable.jenis_kelamin);
+      }
+    })(),
     listRegistrationQuotaAdjustments(),
     listActiveWaitingCounts(),
   ]);
